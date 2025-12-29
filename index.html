@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Wood Business Manager Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #111827; --muted: #1f2937;
+      --accent: #22c55e; --accent-2: #3b82f6; --warn: #f59e0b;
+      --danger: #ef4444; --text: #e5e7eb; --text-dim: #9ca3af;
+      --border: #374151; --card: #1e293b; --shadow: 0 10px 25px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #1e293b 0%, var(--bg) 100%);
+      color: var(--text); line-height: 1.5;
+    }
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 12px 16px; max-width: 1200px; margin: 0 auto;
+    }
+    @media(min-width: 768px) { .nav { flex-direction: row; justify-content: space-between; align-items: center; } }
+    
+    .title {
+      font-weight: 800; font-size: 1.2rem;
+      background: linear-gradient(90deg, #93c5fd, #86efac);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .pill { font-size: 11px; padding: 4px 8px; border-radius: 12px; background: var(--muted); border: 1px solid var(--border); }
+    
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      color: var(--text-dim); cursor: pointer; background: transparent; transition: 0.2s;
+    }
+    .tab.active { background: var(--accent-2); color: white; border-color: var(--accent-2); }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 20px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
+    .divider { border-top: 1px solid var(--border); margin: 20px 0; }
+
+    .grid { display: grid; gap: 16px; margin-bottom: 16px; }
+    .cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .cols-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .cols-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 11px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; }
+    .input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 10px 12px; width: 100%; outline: none;
+    }
+    .input:focus { border-color: var(--accent-2); }
+
+    .btn {
+      padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+    }
+    .btn.primary { background: var(--accent-2); color: white; }
+    .btn.green { background: var(--accent); color: white; }
+    .btn.warn { background: var(--warn); color: white; }
+    .btn.danger { background: var(--danger); color: white; }
+    .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    
+    .table-container { overflow-x: auto; margin-top: 10px; border-radius: 8px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: rgba(0,0,0,0.2); color: var(--accent-2); }
+    tfoot tr { background: rgba(34, 197, 94, 0.1); font-weight: 800; }
+    tfoot td { border-top: 2px solid var(--accent); color: #fff; }
+    
+    .pay-history { font-size: 11px; color: var(--text-dim); margin-top: 4px; line-height: 1.2; }
+    .card { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); }
+    .kpi-title { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+    .kpi-value { font-size: 1.4rem; font-weight: 700; color: #fff; }
+
+    footer { text-align: center; padding: 40px; color: var(--text-dim); font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav">
+      <div class="nav-left">
+        <div class="title">WOOD MANAGER PRO</div>
+        <span id="todayPill" class="pill"></span>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-view="dashboard">Dashboard</button>
+        <button class="tab" data-view="buyers">Buyers</button>
+        <button class="tab" data-view="sellers">Sellers</button>
+        <button class="tab" data-view="viewdata">Reports</button>
+        <button class="tab" data-view="settings">Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <div class="panel" id="view-dashboard">
+      <div class="grid cols-3">
+        <div class="field"><label>Specific Date</label><input type="date" class="input" id="dashDate" /></div>
+        <div class="field"><label>View Month</label><input type="month" class="input" id="dashMonth" /></div>
+        <div class="field" style="justify-content: flex-end;">
+          <button class="btn green" id="refreshDash">Update Dashboard</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <h3>Financial Overview</h3>
+      <div class="grid cols-4">
+        <div class="card"><div class="kpi-title">Today's Sales</div><div class="kpi-value" id="kpiSalesTotal">₹0</div></div>
+        <div class="card"><div class="kpi-title">Today's Cash In</div><div class="kpi-value" id="kpiReceived">₹0</div></div>
+        <div class="card"><div class="kpi-title">Monthly Income</div><div class="kpi-value" id="kpiMonthlyIncome">₹0</div></div>
+        <div class="card"><div class="kpi-title">Total Seller Debt</div><div class="kpi-value" id="kpiSellersBalance" style="color:var(--danger)">₹0</div></div>
+      </div>
+    </div>
+
+    <div class="panel" id="view-buyers" style="display:none">
+      <h2>Buyer Sales</h2>
+      <div class="grid cols-4">
+        <div class="field"><label>Buyer Name</label><input class="input" id="buyerName" /></div>
+        <div class="field"><label>Date</label><input class="input" type="date" id="buyerDate" /></div>
+        <div class="field"><label>Total Bill (₹)</label><input class="input" type="number" id="buyerTotal" /></div>
+        <div class="field"><label>Paid Amount (₹)</label><input class="input" type="number" id="buyerPaid" /></div>
+      </div>
+      <button class="btn primary" id="addBuyer">Add Transaction</button>
+      
+      <div class="divider"></div>
+      
+      <div class="grid cols-3">
+        <div class="field"><label>Filter Date</label><input class="input" type="date" id="buyersFilterDate" /></div>
+        <div class="field"><label>Search Name</label><input class="input" type="text" id="buyersSearch" /></div>
+        <div class="field" style="flex-direction:row; align-items:flex-end; gap:8px;">
+          <button class="btn green" id="applyBuyersFilter">Filter</button>
+          <button class="btn ghost" id="clearBuyersFilter">Clear</button>
+          <button class="btn warn" id="downloadBuyersXls">Download .xls</button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table id="buyersTable">
+          <thead>
+            <tr><th>Name</th><th>Date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Actions</th></tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2" style="text-align:right">PAGE TOTALS:</td>
+              <td id="sumBuyerTotal">₹0</td>
+              <td id="sumBuyerPaid">₹0</td>
+              <td id="sumBuyerBalance">₹0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" id="view-sellers" style="display:none">
+      <h2>Seller Purchases</h2>
+      <div class="grid cols-4">
+        <div class="field"><label>Seller Name</label><input class="input" id="sellerName" /></div>
+        <div class="field"><label>Date</label><input class="input" type="date" id="sellerDate" /></div>
+        <div class="field"><label>Tons</label><input class="input" type="number" step="0.01" id="sellerTons" /></div>
+        <div class="field"><label>Total Bill (₹)</label><input class="input" type="number" id="sellerTotal" /></div>
+        <div class="field"><label>Advance (₹)</label><input class="input" type="number" id="sellerAdvance" value="0" /></div>
+        <div class="field"><label>Initial Pay (₹)</label><input class="input" type="number" id="sellerPaid" value="0" /></div>
+      </div>
+      <button class="btn primary" id="addSeller">Save Record</button>
+
+      <div class="divider"></div>
+
+      <div class="grid cols-3">
+        <div class="field"><label>Filter Date</label><input class="input" type="date" id="sellersFilterDate" /></div>
+        <div class="field"><label>Search Name</label><input class="input" type="text" id="sellersSearch" /></div>
+        <div class="field" style="flex-direction:row; align-items:flex-end; gap:8px;">
+          <button class="btn green" id="applySellersFilter">Filter</button>
+          <button class="btn ghost" id="clearSellersFilter">Clear</button>
+          <button class="btn warn" id="downloadSellersXls">Download .xls</button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table id="sellersTable">
+          <thead>
+            <tr><th>Seller Detail</th><th>Tons</th><th>Total</th><th>Paid Total</th><th>Balance</th><th>Actions</th></tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2" style="text-align:right">PAGE TOTALS:</td>
+              <td id="sumSellerTotal">₹0</td>
+              <td id="sumSellerPaid">₹0</td>
+              <td id="sumSellerBalance">₹0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" id="view-viewdata" style="display:none">
+      <h2>Financial Reports</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <label>Daily Export</label>
+          <input type="date" class="input" id="reportDay" style="margin:10px 0" />
+          <button class="btn ghost" id="downloadDayXls">Download Day (.xls)</button>
+        </div>
+        <div class="card">
+          <label>Monthly Export</label>
+          <input type="month" class="input" id="reportMonth" style="margin:10px 0" />
+          <button class="btn ghost" id="downloadMonthXls">Download Month (.xls)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="view-settings" style="display:none">
+      <h2>Settings</h2>
+      <div class="grid cols-2">
+        <button class="btn green" id="backupData">Download Backup (JSON)</button>
+        <button class="btn danger" id="resetData">Reset App (Delete All)</button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    &copy; <span id="year"></span> Wood Manager Pro | Data stored locally in browser
+  </footer>
+
+  <script>
+    // --- State & Storage ---
+    let STORE = JSON.parse(localStorage.getItem("wbm_pro_v2")) || { buyers: [], sellers: [] };
+
+    const save = () => {
+      localStorage.setItem("wbm_pro_v2", JSON.stringify(STORE));
+      refreshAll();
+    };
+
+    const fmt = (n) => "₹" + Number(n||0).toLocaleString('en-IN');
+    const getToday = () => new Date().toISOString().split('T')[0];
+    const getMonth = (d) => d.slice(0, 7);
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).substr(2);
+
+    function refreshAll() {
+      renderDashboard();
+      renderBuyers();
+      renderSellers();
+    }
+
+    // --- Excel Downloader ---
+    function downloadTableAsExcel(data, type) {
+      if (!data || data.length === 0) {
+        alert("No data to download");
+        return;
+      }
+      let html = `<table border="1"><thead><tr>`;
+      Object.keys(data[0]).forEach(key => {
+        if (key !== 'id' && key !== 'history') html += `<th style="background:#eee">${key.toUpperCase()}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+      data.forEach(item => {
+        html += `<tr>`;
+        Object.entries(item).forEach(([key, val]) => {
+          if (key !== 'id' && key !== 'history') html += `<td>${val}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      const blob = new Blob([html], { type: "application/vnd.ms-excel" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${type}_Report_${getToday()}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // --- Dashboard ---
+    function renderDashboard() {
+      const d = document.getElementById("dashDate").value || getToday();
+      const m = document.getElementById("dashMonth").value || getMonth(getToday());
+      const buyersDay = STORE.buyers.filter(b => b.date === d);
+      const buyersMonth = STORE.buyers.filter(b => getMonth(b.date) === m);
+      document.getElementById("kpiSalesTotal").textContent = fmt(buyersDay.reduce((s, x) => s + x.total, 0));
+      document.getElementById("kpiReceived").textContent = fmt(buyersDay.reduce((s, x) => s + x.paid, 0));
+      document.getElementById("kpiMonthlyIncome").textContent = fmt(buyersMonth.reduce((s, x) => s + x.paid, 0));
+      document.getElementById("kpiSellersBalance").textContent = fmt(STORE.sellers.reduce((s, x) => s + x.balance, 0));
+    }
+
+    // --- Buyers Logic ---
+    function getFilteredBuyers() {
+      const filterDate = document.getElementById("buyersFilterDate").value;
+      const search = document.getElementById("buyersSearch").value.toLowerCase();
+      let filtered = STORE.buyers.slice().reverse();
+      if(filterDate) filtered = filtered.filter(x => x.date === filterDate);
+      if(search) filtered = filtered.filter(x => x.name.toLowerCase().includes(search));
+      return filtered;
+    }
+
+    function renderBuyers() {
+      const tbody = document.querySelector("#buyersTable tbody");
+      tbody.innerHTML = "";
+      const filtered = getFilteredBuyers();
+
+      let totalSales = 0, totalPaid = 0, totalBal = 0;
+
+      filtered.forEach(r => {
+        totalSales += r.total;
+        totalPaid += r.paid;
+        totalBal += r.balance;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.name}</td><td>${r.date}</td>
+          <td>${fmt(r.total)}</td><td>${fmt(r.paid)}</td>
+          <td style="color:${r.balance > 0 ? 'var(--warn)' : 'var(--accent)'}">${fmt(r.balance)}</td>
+          <td>
+            <button class="btn green" onclick="payBuyer('${r.id}')" style="padding:4px 8px; font-size:11px">Add Pay</button>
+            <button class="btn danger" onclick="deleteItem('buyers', '${r.id}')" style="padding:4px 8px; font-size:11px">Del</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Update Totals Row
+      document.getElementById("sumBuyerTotal").textContent = fmt(totalSales);
+      document.getElementById("sumBuyerPaid").textContent = fmt(totalPaid);
+      document.getElementById("sumBuyerBalance").textContent = fmt(totalBal);
+    }
+
+    window.payBuyer = (id) => {
+      const amt = parseFloat(prompt("Enter payment amount received:"));
+      if(isNaN(amt) || amt <= 0) return;
+      const idx = STORE.buyers.findIndex(x => x.id === id);
+      STORE.buyers[idx].paid += amt;
+      STORE.buyers[idx].balance = Math.max(0, STORE.buyers[idx].total - STORE.buyers[idx].paid);
+      save();
+    };
+
+    // --- Sellers Logic ---
+    function getFilteredSellers() {
+      const filterDate = document.getElementById("sellersFilterDate").value;
+      const search = document.getElementById("sellersSearch").value.toLowerCase();
+      let filtered = STORE.sellers.slice().reverse();
+      if(filterDate) filtered = filtered.filter(x => x.date === filterDate);
+      if(search) filtered = filtered.filter(x => x.name.toLowerCase().includes(search));
+      return filtered;
+    }
+
+    function renderSellers() {
+      const tbody = document.querySelector("#sellersTable tbody");
+      tbody.innerHTML = "";
+      const filtered = getFilteredSellers();
+
+      let totalBill = 0, totalPaidAdv = 0, totalBal = 0;
+
+      filtered.forEach(r => {
+        totalBill += r.total;
+        totalPaidAdv += (r.advance + r.paid);
+        totalBal += r.balance;
+
+        let historyStr = "";
+        if(r.history && r.history.length > 0) {
+          historyStr = `<div class="pay-history"><strong>History:</strong><br>` + 
+            r.history.map(h => `${h.date}: +${fmt(h.amount)}`).join("<br>") + `</div>`;
+        }
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${r.name}</strong><br><small style="color:var(--text-dim)">${r.date}</small>${historyStr}</td>
+          <td>${r.tons}</td><td>${fmt(r.total)}</td><td>${fmt(r.advance + r.paid)}</td>
+          <td style="color:var(--danger)">${fmt(r.balance)}</td>
+          <td>
+            <button class="btn green" onclick="paySeller('${r.id}')" style="padding:4px 8px; font-size:11px">Pay Balance</button>
+            <button class="btn danger" onclick="deleteItem('sellers', '${r.id}')" style="padding:4px 8px; font-size:11px">Del</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Update Totals Row
+      document.getElementById("sumSellerTotal").textContent = fmt(totalBill);
+      document.getElementById("sumSellerPaid").textContent = fmt(totalPaidAdv);
+      document.getElementById("sumSellerBalance").textContent = fmt(totalBal);
+    }
+
+    window.paySeller = (id) => {
+      const amt = parseFloat(prompt("Enter amount paid to seller:"));
+      if(isNaN(amt) || amt <= 0) return;
+      const idx = STORE.sellers.findIndex(x => x.id === id);
+      STORE.sellers[idx].paid += amt;
+      STORE.sellers[idx].balance = Math.max(0, STORE.sellers[idx].total - (STORE.sellers[idx].advance + STORE.sellers[idx].paid));
+      if(!STORE.sellers[idx].history) STORE.sellers[idx].history = [];
+      STORE.sellers[idx].history.push({ date: getToday(), amount: amt });
+      save();
+    };
+
+    window.deleteItem = (type, id) => {
+      if(!confirm("Are you sure?")) return;
+      STORE[type] = STORE[type].filter(x => x.id !== id);
+      save();
+    };
+
+    // --- Interaction Bindings ---
+    document.getElementById("addBuyer").onclick = () => {
+      const name = document.getElementById("buyerName").value;
+      const total = parseFloat(document.getElementById("buyerTotal").value);
+      const paid = parseFloat(document.getElementById("buyerPaid").value) || 0;
+      const date = document.getElementById("buyerDate").value || getToday();
+      if(!name || isNaN(total)) return alert("Fill Name and Total");
+      STORE.buyers.push({ id: uid(), name, date, total, paid, balance: total - paid });
+      save();
+      ["buyerName", "buyerTotal", "buyerPaid"].forEach(i => document.getElementById(i).value = "");
+    };
+
+    document.getElementById("addSeller").onclick = () => {
+      const name = document.getElementById("sellerName").value;
+      const tons = parseFloat(document.getElementById("sellerTons").value) || 0;
+      const total = parseFloat(document.getElementById("sellerTotal").value);
+      const adv = parseFloat(document.getElementById("sellerAdvance").value) || 0;
+      const paid = parseFloat(document.getElementById("sellerPaid").value) || 0;
+      const date = document.getElementById("sellerDate").value || getToday();
+      if(!name || isNaN(total)) return alert("Fill Name and Total");
+      STORE.sellers.push({ id: uid(), name, date, tons, total, advance: adv, paid, balance: total - (adv + paid), history: [] });
+      save();
+      ["sellerName", "sellerTons", "sellerTotal", "sellerAdvance", "sellerPaid"].forEach(i => document.getElementById(i).value = "");
+    };
+
+    document.getElementById("downloadBuyersXls").onclick = () => downloadTableAsExcel(getFilteredBuyers(), "Buyers");
+    document.getElementById("downloadSellersXls").onclick = () => downloadTableAsExcel(getFilteredSellers(), "Sellers");
+    document.getElementById("applyBuyersFilter").onclick = renderBuyers;
+    document.getElementById("applySellersFilter").onclick = renderSellers;
+    document.getElementById("clearBuyersFilter").onclick = () => {
+      document.getElementById("buyersFilterDate").value = "";
+      document.getElementById("buyersSearch").value = "";
+      renderBuyers();
+    };
+    document.getElementById("clearSellersFilter").onclick = () => {
+      document.getElementById("sellersFilterDate").value = "";
+      document.getElementById("sellersSearch").value = "";
+      renderSellers();
+    };
+
+    document.getElementById("tabs").onclick = (e) => {
+      if(!e.target.classList.contains("tab")) return;
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      e.target.classList.add("active");
+      document.querySelectorAll("[id^='view-']").forEach(v => v.style.display = 'none');
+      document.getElementById("view-" + e.target.dataset.view).style.display = 'block';
+    };
+
+    document.getElementById("refreshDash").onclick = renderDashboard;
+    document.getElementById("backupData").onclick = () => {
+      const blob = new Blob([JSON.stringify(STORE, null, 2)], {type: "application/json"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `wood_manager_backup.json`;
+      a.click();
+    };
+    document.getElementById("resetData").onclick = () => {
+      if(confirm("DANGER: This will delete everything!")) { STORE = { buyers: [], sellers: [] }; save(); }
+    };
+
+    // --- Init ---
+    document.getElementById("year").textContent = new Date().getFullYear();
+    document.getElementById("todayPill").textContent = "Today: " + getToday();
+    document.getElementById("dashDate").value = getToday();
+    document.getElementById("buyerDate").value = getToday();
+    document.getElementById("sellerDate").value = getToday();
+    refreshAll();
+  </script>
+</body>
+</html>
